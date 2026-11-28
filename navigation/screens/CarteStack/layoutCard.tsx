@@ -1,13 +1,26 @@
 import { View, Text, Button,ActivityIndicator, StyleSheet,TextInput,TouchableOpacity,ScrollView,FlatList} from 'react-native';
 import { useNavigation,useFocusEffect } from '@react-navigation/native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import React, {useState,useCallback } from "react";
+import React, {useEffect,useState,useCallback } from "react";
 import { BannerAd, BannerAdSize, TestIds, InterstitialAd, AdEventType, RewardedInterstitialAd, RewardedAdEventType } from 'react-native-google-mobile-ads';
 import { cardBanner } from '../../../component/idAdmob';
+import Purchases from "react-native-purchases";
 
 const adUnitId = __DEV__ ? TestIds.BANNER : cardBanner;
 const ListCard = ({ route }) =>{
 
+    const [hasSubscription, setHasSubscription] = useState(false);
+    useEffect(() => {
+        async function checkSubscription() {
+            try {
+                const customerInfo = await Purchases.getCustomerInfo();
+                setHasSubscription(!!customerInfo.entitlements.active["Contributeur"]); // use your entitlement name
+            } catch (e) {
+                setHasSubscription(false);
+            }
+        }
+        checkSubscription();
+    }, []);
 
     const [listCards, setListCards] = useState([]);
   
@@ -62,13 +75,15 @@ return (
                 </TouchableOpacity>
             }
         />
-        <BannerAd 
-            unitId={adUnitId}
-            size={BannerAdSize.FULL_BANNER}
-            requestOptions={{
-                requestNonPersonalizedAdsOnly: true
-            }}
-        />
+        {!hasSubscription && (
+            <BannerAd 
+                unitId={adUnitId}
+                size={BannerAdSize.FULL_BANNER}
+                requestOptions={{
+                    requestNonPersonalizedAdsOnly: true
+                }}
+            />
+        )}
     </View>
     );
 };

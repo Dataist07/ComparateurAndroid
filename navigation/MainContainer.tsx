@@ -1,28 +1,37 @@
-
 import React, { useEffect, useRef, useState } from "react";
 
 import {NavigationContainer, useFocusEffect} from '@react-navigation/native';
 import {createBottomTabNavigator} from '@react-navigation/bottom-tabs';
-import Ionicons from 'react-native-vector-icons/Ionicons'
+import Ionicons from '@expo/vector-icons/Ionicons';
 import {createNativeStackNavigator} from '@react-navigation/native-stack';
 import { useNavigation } from '@react-navigation/native';
 import {User, getAuth, onAuthStateChanged} from 'firebase/auth';
 
 import {FirebaseAuth, FirebaseDB,} from '../component/firebaseConfig';
 
-// Screens
+// Search Supermarkets
 import SearchSupermarket from './screens/SearchSupermarketStack/layoutSearchSupermarket';
+
+// Search Products
 import SearchProducts from './screens/SearchProductStack/LayoutSearchProducts';
-import PricePerSupermarket from './screens/ListProductsStack/layoutListProduct';
-import ListCourses from './screens/ListProductsStack/ListPtoductsBySupermarket';
-import ListProductsBySupermarket from './screens/ListProductsStack/ListPtoductsBySupermarket';
-import Login from './screens/auth/login';
-import Account from "./screens/auth/account";
 import Filter from "./screens/SearchProductStack/Filter";
 import SearchProductSupermarketFiltered from "./screens/SearchProductStack/SearchProductSupermarketFiltered";
+
+// list products
+import PricePerSupermarket from './screens/ListProductsStack/layoutListProduct';
+import ListProductsBySupermarket from './screens/ListProductsStack/ListPtoductsBySupermarket';
+
+//Cards
 import ListCard from "./screens/CarteStack/layoutCard";
 import Cards from "./screens/CarteStack/Card";
 import AddCards from "./screens/CarteStack/AddCard";
+
+//Profil
+import Login from './screens/auth/login';
+import Account from "./screens/auth/account";
+import Subscriptions from "./screens/auth/subscriptions";
+
+
 import { addDoc, setDoc , doc, getDoc} from "firebase/firestore";
 import { useDispatch, useSelector } from "react-redux";
 import { replaceCart } from "../store/CartSlice";
@@ -109,14 +118,23 @@ function ProfilsStack() {
       setUser(user);
     });
   }, []);
+
   return (
     <ProfilStack.Navigator>
       {user ?(
+        <>
           <ProfilStack.Screen
-            name="Account" // Consider a more descriptive name
-            component={Account} // Wrap TabNavigator with Screen
+            name="Account" 
+            component={Account} 
             options={{ headerShown: false }}
           />
+
+          <ProfilStack.Screen
+            name="Contributions" 
+            component={Subscriptions} 
+            
+          />
+        </>
       ) : (
         <>
           <ProfilStack.Screen name="Login" component={Login} options={{ headerShown: false }} />

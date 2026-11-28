@@ -19,7 +19,14 @@ const SearchProducts = ({ route }) => {
   const [getData, setGetData] = useState(false);
   
   const navigation = useNavigation();
-  const { selectedDrives,listRayonsFilter } = route.params; 
+  const { selectedDrives,listRayonsFilter,searchQuery} = route.params;
+  const [searchQueryFilter, setSearchQueryFilter] = useState("");
+
+  useEffect(() => {
+    if (route?.params?.searchQuery) {
+      setSearchQueryFilter(route.params.searchQuery);
+    }
+  }, [route?.params]);
 
   //get cart from firebase
   const dispatch = useDispatch();
@@ -181,7 +188,13 @@ const SearchProducts = ({ route }) => {
           </View>
         ) : (
           <>
-         <SearchProductSupermarketFiltered selectedDrives={selectedDrives} listRayonsFilter={listRayonsFilter} data={data}/>
+         <SearchProductSupermarketFiltered 
+            selectedDrives={selectedDrives} 
+            listRayonsFilter={listRayonsFilter} 
+            data={data} 
+            searchQueryFilter={searchQueryFilter} 
+            //filteredDataFilter={filteredDataFilter}
+          />
           </>
         )}
       

@@ -13,7 +13,7 @@ import {
 import React, { useEffect, useState, useRef } from "react";
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useNavigation } from "@react-navigation/native";
-import { BarCodeScanner } from 'expo-barcode-scanner';
+import { Camera, CameraView } from 'expo-camera';
 import { BannerAd, BannerAdSize, TestIds, InterstitialAd, AdEventType, RewardedInterstitialAd, RewardedAdEventType } from 'react-native-google-mobile-ads';
 import { cardInter } from '../../../component/idAdmob';
 
@@ -89,8 +89,7 @@ const AddCards = () => {
 
             // Navigate to the next screen
             navigation.navigate("Liste des cartes", {listCardsToStore});
-          
-           
+         
         } catch (error) {
             console.error('Erreur de sauvegarde de la carte:', error);
         }
@@ -99,17 +98,17 @@ const AddCards = () => {
     //Barcode scanner
     const [hasPermission, setHasPermission] = useState(null);
     const [scanned, setScanned] = useState(false);
-
+    
     useEffect(() => {
-        const getBarCodeScannerPermissions = async () => {
-        const { status } = await BarCodeScanner.requestPermissionsAsync();
-        setHasPermission(status === 'granted');
+        const getCameraPermissions = async () => {
+            const { status } = await Camera.requestCameraPermissionsAsync();
+            setHasPermission(status === 'granted');
         };
 
-        getBarCodeScannerPermissions();
+        getCameraPermissions();
     }, []);
 
-    const handleBarCodeScanned = ({ type, data }) => {
+    const handleBarCodeScanned = (data ) => {
         setScanned(true);
         alert(`Les données du code barre ont été scanné: ${data}! Veuillez donner un nom à la carte et appuyer sur Enregistrer la carte.`);
         setNumCard(data);
@@ -127,9 +126,29 @@ const AddCards = () => {
         <TouchableWithoutFeedback onPress={Keyboard.dismiss} accessible={false}>
             <View style={styles.container}>
                 <View style={styles.containerCamera}>
-                    <BarCodeScanner
-                        onBarCodeScanned={scanned ? undefined : handleBarCodeScanned}
+                    <CameraView
                         style={StyleSheet.absoluteFillObject}
+                        facing="back"
+                        barcodeScannerSettings={{
+                            barCodeTypes: [
+                                'ean13',       // very common on loyalty cards
+                                'ean8',
+                                'code128',     // most store/fidelity cards
+                                'code39',
+                                'upc_a',
+                                'upc_e',
+                                'itf14',
+                                'pdf417',      // sometimes used
+                                'qr',          // if some cards have QR
+                            ],
+                        }}
+                        onBarcodeScanned={({ data }) => {
+                            if (data && !scanned) {
+                                //console.log(data);
+                                handleBarCodeScanned(data);
+                            }
+                        }}
+                     
                     />
                     {scanned && <Button title={"Tapper sur l'écran pour rescanner"} onPress={() => setScanned(false)} />}
                 </View>

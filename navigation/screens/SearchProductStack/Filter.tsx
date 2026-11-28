@@ -3,6 +3,7 @@ import { useNavigation } from "@react-navigation/native";
 import { StyleSheet, Text, View, TouchableOpacity,ActivityIndicator } from "react-native";
 import { BannerAd, BannerAdSize, TestIds, InterstitialAd, AdEventType, RewardedInterstitialAd, RewardedAdEventType } from 'react-native-google-mobile-ads';
 import { searchProductBanner, searchProductInter } from "../../../component/idAdmob";
+import Purchases from "react-native-purchases";
 
 const adUnitId = __DEV__ ? TestIds.BANNER : searchProductBanner;
 const adInterId = __DEV__ ? TestIds.INTERSTITIAL : searchProductInter;
@@ -47,17 +48,38 @@ const Filter = ({ route }) => {
       };
     }, [])
 
-    const {selectedDrives, listRayonsProduct, listRayonsFilter2 } = route.params;
+    const {
+        selectedDrives,
+        listRayonsProduct,
+        listRayonsFilter2,
+        searchQuery
+    } = route.params;
     const navigation = useNavigation();
     const [listRayonsFilter, setListRayonsFilter] = useState([]);
     const [allSelected, setAllSelected] = useState(true);
+    const [hasSubscription, setHasSubscription] = useState(false);
 
     useEffect(() => {
+        async function checkSubscription() {
+            try {
+                const customerInfo = await Purchases.getCustomerInfo();
+                setHasSubscription(!!customerInfo.entitlements.active["Contributeur"]); // use your entitlement name
+            } catch (e) {
+                setHasSubscription(false);
+            }
+        }
+        checkSubscription();
         setListRayonsFilter(listRayonsFilter2);
     }, []);
 
     const handleConfirmSelection = () => {
-        navigation.navigate("Trouvez vos produits", {selectedDrives, listRayonsFilter });
+        //navigation.navigate("Trouvez vos produits", {selectedDrives, listRayonsFilter });
+        navigation.navigate("Trouvez vos produits", {
+            selectedDrives,
+            listRayonsFilter,
+            searchQuery
+        });
+
     };
 
     const handleToggleRayon = (index) => {
@@ -137,25 +159,36 @@ const Filter = ({ route }) => {
                 </TouchableOpacity>
             )}
 
-            {interstitialLoaded ?
+            {!hasSubscription 
+                //&& interstitialLoaded 
+                ? 
                 <TouchableOpacity
                     onPress={() => {
-                        interstitial.show();
-                        handleConfirmSelection();}
-                    }
+                        //interstitial.show();
+                        handleConfirmSelection();
+                    }}
                     style={styles.buttonEntrer}
                 >
                     <Text style={styles.infoText}>Voir les produits</Text>
                 </TouchableOpacity>
-              : <ActivityIndicator/>
-            }    
-            <BannerAd 
-                unitId={adUnitId}
-                size={BannerAdSize.FULL_BANNER}
-                requestOptions={{
-                requestNonPersonalizedAdsOnly: true
-                }}
-            />
+                //: !hasSubscription ? <ActivityIndicator/> 
+                    :   <TouchableOpacity
+                            onPress={handleConfirmSelection}
+                            style={styles.buttonEntrer}
+                        >
+                            <Text style={styles.infoText}>Voir les produits</Text>
+                        </TouchableOpacity>
+            }
+
+            {!hasSubscription && (
+                <BannerAd 
+                    unitId={adUnitId}
+                    size={BannerAdSize.FULL_BANNER}
+                    requestOptions={{
+                    requestNonPersonalizedAdsOnly: true
+                    }}
+                />
+            )}
         </View>
     );
 };

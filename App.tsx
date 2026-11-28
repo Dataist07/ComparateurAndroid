@@ -18,6 +18,9 @@ import {
 import {PersistGate} from 'redux-persist/integration/react';
 import {persistStore} from 'redux-persist';
 import { cartRef } from './component/firebaseConfig';
+import Purchases, { LOG_LEVEL } from 'react-native-purchases';
+import { get } from 'react-native/Libraries/TurboModule/TurboModuleRegistry';
+
 let persistor = persistStore(store);
 
 
@@ -25,6 +28,18 @@ let persistor = persistStore(store);
 
 
 export default function App() {
+  useEffect(() => {
+    Purchases.setLogLevel(LOG_LEVEL.VERBOSE);
+
+    if (Platform.OS === 'ios') {
+       Purchases.configure({apiKey: "appl_EuITyDoxuyEaAeSOfYKBiIVlWCJ"});
+    } else if (Platform.OS === 'android') {
+       Purchases.configure({apiKey: "goog_YBnfYztPHNLxdIAzyflHoCSrycE"});
+    }
+    
+    //getCustomerInfo();
+  
+  }, []);
 
   return(
     
@@ -35,11 +50,11 @@ export default function App() {
           behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
         >
           
-            <SafeAreaView style={{flex: 1}}>
+            <View style={{flex: 1}}>
               <MainContainer />
-              <StatusBar style="auto" />
-            </SafeAreaView>
-        
+              <StatusBar style="dark" />
+            </View>
+
         </KeyboardAvoidingView>
       </PersistGate>
     </Provider>   

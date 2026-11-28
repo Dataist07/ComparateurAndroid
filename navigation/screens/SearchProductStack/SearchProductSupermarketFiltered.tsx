@@ -1,5 +1,5 @@
 
-import React, { useEffect,useState } from "react";
+import React, { useEffect,useState, useMemo  } from "react";
 import { useNavigation } from "@react-navigation/native";
 import {
   FlatList,
@@ -9,7 +9,7 @@ import {
   View,
   Image,
   Button,
-  SafeAreaView,
+
   ActivityIndicator,
   TouchableOpacity,
   Keyboard
@@ -22,23 +22,95 @@ import { getAuth } from "firebase/auth";
 import { doc, setDoc } from "firebase/firestore";
 import { FirebaseDB } from "../../../component/firebaseConfig";
 import { useSelector } from "react-redux";
-import { searchProductBanner } from "../../../component/idAdmob";
-
+import { searchProductBanner, searchProductInter2 } from "../../../component/idAdmob";
+import Fuse from "fuse.js";
+import Purchases from "react-native-purchases";
 
 const adUnitId = __DEV__ ? TestIds.BANNER : searchProductBanner;
 
-const SearchProductSupermarketFiltered = ({listRayonsFilter,data,selectedDrives }) => {
+const adInterId = __DEV__ ? TestIds.INTERSTITIAL : searchProductInter2;
+
+const interstitial = InterstitialAd.createForAdRequest(adInterId , {
+  requestNonPersonalizedAdsOnly: true
+});
+
+const SearchProductSupermarketFiltered = ({ listRayonsFilter, data, selectedDrives, searchQueryFilter }) => {
+
+  const [interstitialLoaded, setInterstitialLoaded] = useState(false);
+
+  const loadInterstitial = () => {
+    const unsubscribeLoaded = interstitial.addAdEventListener(
+      AdEventType.LOADED,
+      () => {
+        setInterstitialLoaded(true);
+      }
+    );
+
+    const unsubscribeClosed = interstitial.addAdEventListener(
+      AdEventType.CLOSED,
+      () => {
+        setInterstitialLoaded(false);
+        interstitial.load();
+      }
+    );
+
+    interstitial.load();
+
+    return () => {
+      unsubscribeClosed();
+      unsubscribeLoaded();
+    }
+  }
+
+  useEffect(() => {
+    const unsubscribeInterstitialEvents = loadInterstitial();
+
+    return () => {
+      unsubscribeInterstitialEvents();
+    };
+  }, [])
+  
+
+  const [enterPressCount, setEnterPressCount] = useState(0);
   const navigation = useNavigation();
   const listRayonsFilter2 = listRayonsFilter !== undefined ? listRayonsFilter : Array(17).fill(true);
   
   const [loading, setLoading] = useState(false);
-  const [searchQuery, setSearchQuery] = useState("");
+  const [searchQuery, setSearchQuery] = useState(searchQueryFilter);
   const [confirmSelection, setConfirmSelection] = useState(false);
   const [filteredData, setFilteredData] = useState([]);
+  const [hasSubscription, setHasSubscription] = useState(false);
+
+  useEffect(() => {
+    async function checkSubscription() {
+      try {
+        const customerInfo = await Purchases.getCustomerInfo();
+        setHasSubscription(!!customerInfo.entitlements.active["Contributeur"]); // use your entitlement name
+      } catch (e) {
+        setHasSubscription(false);
+      }
+    }
+    checkSubscription();
+    if (searchQuery !== ""){
+      handleSearchQuery();
+    }
+  }, []);
 
   const allItems = data.flatMap((items) => items);
-
+  
   const handleSearchQuery = () => {
+    // Increment the counter
+    if (!hasSubscription){
+      setEnterPressCount(prev => {
+        const newCount = prev + 1;
+        // Show interstitial every 5th press if loaded
+        if (newCount % 5 === 0 && interstitialLoaded) {
+          interstitial.show();
+          setInterstitialLoaded(false); // Reset loaded state, will reload on close
+        }
+        return newCount;
+      });
+    }
     setConfirmSelection(true);
     setLoading(true);
 
@@ -71,7 +143,6 @@ const SearchProductSupermarketFiltered = ({listRayonsFilter,data,selectedDrives 
     }, 1); // 1/1000 seconds
     Keyboard.dismiss();
   };
-
 
   const [filteredRayonData, setFilteredRayonData] = useState([]);
 
@@ -136,6 +207,7 @@ const SearchProductSupermarketFiltered = ({listRayonsFilter,data,selectedDrives 
 
     handleFilterRayon();
   }, [listRayonsFilter2,filteredData]); 
+  
 
 
   const [sortOption, setSortOption] = useState({ sortBy: "prix_ratio", sortOrder: "asc" });
@@ -168,7 +240,7 @@ const SearchProductSupermarketFiltered = ({listRayonsFilter,data,selectedDrives 
   ];
   
   return (
-    <SafeAreaView style={styles.container}>
+    <View style={styles.container}>
         
         <View style={styles.searchContainer}>
           <TextInput
@@ -181,29 +253,29 @@ const SearchProductSupermarketFiltered = ({listRayonsFilter,data,selectedDrives 
             placeholder="Nom produit"
           />
 
-              <TouchableOpacity 
-                onPress={handleSearchQuery} style={styles.buttonEntrer} >
-                <Text style={styles.infoText} >Entrer</Text>
-              </TouchableOpacity>
+          <TouchableOpacity 
+            onPress={handleSearchQuery} style={styles.buttonEntrer} >
+            <Text style={styles.infoText} >Entrer</Text>
+          </TouchableOpacity>
           
         </View>
 
         <View style={styles.sortContainer}>
-              <Picker
-                selectedValue={JSON.stringify(sortOption)} // Convert object to string for comparison
-                style={styles.sortButton}
-                onValueChange={(itemValue) => setSortOption(JSON.parse(itemValue))} // Convert string back to object
-              >
-                {sortOptions.map((option, index) => (
-                  <Picker.Item style={styles.infoText} key={index} label={option.label} value={JSON.stringify(option.value)} /> // Convert object to string for comparison
-                ))}
-              </Picker>
-              
-              <TouchableOpacity 
-                onPress={() => navigation.navigate("Filter",{selectedDrives,listRayonsProduct,listRayonsFilter2 } )} style={styles.buttonFiltre} >
-                <Text style={styles.infoText} >Filtre</Text>
-              </TouchableOpacity>
-            </View>
+          <Picker
+            selectedValue={JSON.stringify(sortOption)} // Convert object to string for comparison
+            style={styles.sortButton}
+            onValueChange={(itemValue) => setSortOption(JSON.parse(itemValue))} // Convert string back to object
+          >
+            {sortOptions.map((option, index) => (
+              <Picker.Item style={styles.infoText} key={index} label={option.label} value={JSON.stringify(option.value)} /> // Convert object to string for comparison
+            ))}
+          </Picker>
+          
+          <TouchableOpacity 
+            onPress={() => navigation.navigate("Filter",{selectedDrives,listRayonsProduct,listRayonsFilter2,searchQuery } )} style={styles.buttonFiltre} >
+            <Text style={styles.infoText} >Filtre</Text>
+          </TouchableOpacity>
+        </View>
         {confirmSelection === false ? (
           <View style={styles.indicator}>
             <Text style={styles.infoText}>Cherchez vos produit</Text>
@@ -229,15 +301,17 @@ const SearchProductSupermarketFiltered = ({listRayonsFilter,data,selectedDrives 
             <Text style={styles.infoText}>Produit pas trouvé </Text>
           </View>
         )}
-         <BannerAd style={styles.ad}
-          unitId={adUnitId}
-          size={BannerAdSize.FULL_BANNER}
-          requestOptions={{
-              requestNonPersonalizedAdsOnly: true
-          }}
-        />
+        {!hasSubscription && (
+          <BannerAd style={styles.ad}
+            unitId={adUnitId}
+            size={BannerAdSize.FULL_BANNER}
+            requestOptions={{
+                requestNonPersonalizedAdsOnly: true
+            }}
+          />
+        )}
 
-    </SafeAreaView>
+    </View>
   );
 };
 

@@ -2,12 +2,27 @@ import React, { useEffect, useState } from "react";
 import { View, Text, StyleSheet, TouchableOpacity, Alert } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useNavigation } from '@react-navigation/native';
-import Barcode from 'react-native-barcode-svg';
+import Barcode from '@adrianso/react-native-barcode-builder';
 import { BannerAd, BannerAdSize, TestIds, InterstitialAd, AdEventType, RewardedInterstitialAd, RewardedAdEventType } from 'react-native-google-mobile-ads';
 import { cardBanner } from "../../../component/idAdmob";
+import Purchases from "react-native-purchases";
 
 const adUnitId = __DEV__ ? TestIds.BANNER : cardBanner;
 const Cards = ({ route }) => {
+    const [hasSubscription, setHasSubscription] = useState(false);
+
+    useEffect(() => {
+        async function checkSubscription() {
+            try {
+                const customerInfo = await Purchases.getCustomerInfo();
+                setHasSubscription(!!customerInfo.entitlements.active["Contributeur"]); // use your entitlement name
+            } catch (e) {
+                setHasSubscription(false);
+            }
+        }
+        checkSubscription();
+    }, []);
+
     const { nameCard } = route.params;
     const [numCard, setNumCard] = useState('');
     const navigation = useNavigation();
@@ -21,6 +36,7 @@ const Cards = ({ route }) => {
                 if (card) {
                     setNumCard(card.numCard);
                 }
+                console.log(card)
             }
         } catch (error) {
             console.error('Error fetching list of cards:', error);
@@ -69,20 +85,29 @@ const Cards = ({ route }) => {
     return (
         <View style={styles.container}>
             <Text style={styles.title}>{nameCard}</Text>
-            {numCard ? <Barcode value={numCard} format="CODE128" /> : null}
+            <View style={styles.container}>
+                {numCard ?    
+                    <Barcode 
+                        value={numCard} 
+                        format="CODE128" 
+                    />
+                : null}
+            </View>
             <Text style={styles.infoText}>{numCard}</Text>
             <View style={styles.container2}>
                 <TouchableOpacity onPress={handleDeleteCard} style={styles.deleteButton}>
                     <Text style={styles.deleteButtonText}>Supprimer la carte</Text>
                 </TouchableOpacity>
             </View>
-            <BannerAd 
-                unitId={adUnitId}
-                size={BannerAdSize.FULL_BANNER}
-                requestOptions={{
-                requestNonPersonalizedAdsOnly: true
-                }}
-            />
+            {!hasSubscription && (
+                <BannerAd 
+                    unitId={adUnitId}
+                    size={BannerAdSize.FULL_BANNER}
+                    requestOptions={{
+                    requestNonPersonalizedAdsOnly: true
+                    }}
+                />
+            )}
         </View>
     );
 };
@@ -95,15 +120,15 @@ const styles = StyleSheet.create({
         backgroundColor: "#fff",
     },
     container2: {
-        marginTop:250,
+        marginTop:130,
         marginBottom:50
     },
     title:{
-        fontSize: 30,
+        fontSize: 40,
         textAlign: 'center',
         color: "#1E262F",
         fontWeight: '700',
-        marginVertical: 20,
+        marginVertical: 50,
     },
     infoText: {
         fontSize: 18,

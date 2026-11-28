@@ -16,6 +16,7 @@
       "bundleIdentifier": "com.minh0797.Comparator"
     },
     "android": {
+      
       "adaptiveIcon": {
         "foregroundImage": "./assets/adaptive-icon.png",
         "backgroundColor": "#ffffff"
@@ -32,9 +33,9 @@
     },
     "plugins": [
       [ 
-        "expo-barcode-scanner",
+        "expo-camera",
         {
-          "cameraPermission": "Allow $(PRODUCT_NAME) to access camera."
+          "cameraPermission": "Autoriser $(PRODUCT_NAME) à accéder à la caméra."
         }
       ]
     
